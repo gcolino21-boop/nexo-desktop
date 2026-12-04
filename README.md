@@ -1,4 +1,4 @@
-# Nexo 2.1
+# Nexo 2.1.1
 
 Aplicación para macOS Apple Silicon que reúne cuentas web en sesiones independientes.
 
@@ -23,3 +23,7 @@ La firma es ad hoc, sin notarización de Apple. Las cuentas y sesiones permanece
 ## Publicación gratuita
 
 El flujo de GitHub Actions construye una versión arm64 y publica el ZIP y su SHA-256. Incrementa package.json y package-lock.json para publicar una nueva versión. Se utilizan ejecutores estándar en un repositorio público.
+
+## Corrección de adjuntos 2.1.1
+
+Se permite lectura de archivos elegidos con el selector moderno de Gmail y Outlook, incluidos los permisos FileSystem sin WebContents cuando existe una página del mismo origen en la misma sesión. Se rechazan escritura, carpetas, rutas relativas y peticiones sin una página de correo correspondiente. Comprobado con el selector nativo: la política anterior producía NotAllowedError en getFile(); la nueva permite leer el archivo ficticio seleccionado.

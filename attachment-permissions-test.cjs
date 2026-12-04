@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict');
+const {canReadPickedFile}=require('./attachment-permissions');
+const wc={isDestroyed:()=>false,getURL:()=> 'https://outlook.cloud.microsoft/mail/'};
+const file={fileAccessType:'readable',isDirectory:false,filePath:'/tmp/prueba.txt'};
+assert(canReadPickedFile(wc,'https://outlook.cloud.microsoft',file));
+assert(!canReadPickedFile(wc,'https://outlook.cloud.microsoft',{...file,fileAccessType:'writable'}));
+assert(!canReadPickedFile(wc,'https://outlook.cloud.microsoft',{...file,isDirectory:true}));
+assert(!canReadPickedFile(wc,'https://outlook.cloud.microsoft',{...file,filePath:'../secreto'}));
+assert(!canReadPickedFile(wc,'https://example.com',file));
+assert(!canReadPickedFile(wc,'https://outlook.cloud.microsoft.evil.com',file));
+assert(!canReadPickedFile(wc,'http://outlook.cloud.microsoft',file));
+assert(!canReadPickedFile(wc,'https://outlook.office.com',file));
+assert(!canReadPickedFile(wc,'https://outlook.cloud.microsoft',{}));
+assert(!canReadPickedFile(null,'https://outlook.cloud.microsoft',file));
+assert(canReadPickedFile(null,'https://outlook.cloud.microsoft',file,[wc]));
+assert(!canReadPickedFile(null,'https://outlook.cloud.microsoft',file,[{isDestroyed:()=>false,getURL:()=> 'https://example.com/'}]));
+console.log('PASS selected file read allowed; writes, directories, relative paths, other origins and missing data denied');
