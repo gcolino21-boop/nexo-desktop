@@ -1,4 +1,4 @@
-# Nexo 2.1.1
+# Nexo 2.1.2
 
 Aplicación para macOS Apple Silicon que reúne cuentas web en sesiones independientes.
 
@@ -27,3 +27,7 @@ El flujo de GitHub Actions construye una versión arm64 y publica el ZIP y su SH
 ## Corrección de adjuntos 2.1.1
 
 Se permite lectura de archivos elegidos con el selector moderno de Gmail y Outlook, incluidos los permisos FileSystem sin WebContents cuando existe una página del mismo origen en la misma sesión. Se rechazan escritura, carpetas, rutas relativas y peticiones sin una página de correo correspondiente. Comprobado con el selector nativo: la política anterior producía NotAllowedError en getFile(); la nueva permite leer el archivo ficticio seleccionado.
+
+## Ventanas nuevas 2.1.2
+
+Los enlaces web que solicitan una nueva ventana se abren explícitamente en Google Chrome. No se crean ventanas secundarias de Nexo. El botón de apertura externa también usa Chrome, sin cambiar el navegador predeterminado del Mac. Chrome usa sus propias sesiones: un acceso o una ventana de autenticación no comparte cookies con Nexo. Se bloquean esquemas locales, código y URL con credenciales. Las ventanas vacías y documentos blob generados por la página no son enlaces web transferibles a Chrome y se bloquean.

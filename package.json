@@ -1,12 +1,12 @@
 {
   "name": "nexo",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "description": "Todas tus cuentas en un solo lugar",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "package": "electron-packager . Nexo --platform=darwin --arch=arm64 --out=../../outputs --overwrite --app-bundle-id=local.nexo.desktop --app-version=2.1.1 --asar --icon=Nexo.icns --extend-info=extend.plist --ignore=\".*\\.cjs$\"",
-    "test": "node reliability-test.cjs && node adapter-test.cjs && node upgrade-helper-test.cjs && node attachment-permissions-test.cjs"
+    "package": "electron-packager . Nexo --platform=darwin --arch=arm64 --out=../../outputs --overwrite --app-bundle-id=local.nexo.desktop --app-version=2.1.2 --asar --icon=Nexo.icns --extend-info=extend.plist --ignore=\".*\\.cjs$\"",
+    "test": "node reliability-test.cjs && node adapter-test.cjs && node upgrade-helper-test.cjs && node attachment-permissions-test.cjs && node chrome-windows-test.cjs"
   },
   "keywords": [],
   "author": "Nexo",

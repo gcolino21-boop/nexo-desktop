@@ -1,4 +1,5 @@
 const {app,BrowserWindow,WebContentsView,ipcMain,session,dialog,shell,Menu}=require('electron');
+const {openInChrome,routeNewWindows}=require('./chrome-windows');
 const {canReadPickedFile}=require('./attachment-permissions');
 const fs=require('fs'),path=require('path'),crypto=require('crypto');
 if(process.env.NEXO_TEST_DATA)app.setPath('userData',process.env.NEXO_TEST_DATA);
@@ -11,7 +12,7 @@ function snapshot(){return {accounts:config.accounts,active,home,status:features
 function update(){if(win&&!win.isDestroyed())win.webContents.send('state',snapshot())}
 function safeURL(input){try{const u=new URL(input);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null}catch{return null}}
 function layout(){if(!win)return;const [w,h]=win.getContentSize();for(const [id,v]of views){v.setVisible(!features?.locked()&&!home&&id===active);v.setBounds({x:248,y:100,width:Math.max(0,w-248),height:Math.max(0,h-100)})}}
-function secureContents(wc){wc.on('will-navigate',(e,url)=>{if(!safeURL(url))e.preventDefault()});wc.setWindowOpenHandler(({url})=>!features?.locked()&&safeURL(url)?{action:'allow',overrideBrowserWindowOptions:{width:1050,height:800,autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'microsoft-auth-preload.js'),session:wc.session,nodeIntegration:false,contextIsolation:true,sandbox:true}}}:{action:'deny'});wc.on('did-create-window',child=>secureContents(child.webContents));}
+function secureContents(wc){wc.on('will-navigate',(e,url)=>{if(!safeURL(url))e.preventDefault()});routeNewWindows(wc,{locked:()=>!!features?.locked(),onError:error=>{if(win&&!win.isDestroyed())dialog.showMessageBox(win,{type:'error',message:'No se pudo abrir el enlace en Chrome',detail:error.message}).catch(()=>{})}});}
 function accountSession(a){const s=session.fromPartition('persist:account-'+a.id);if(configured.has(a.id))return s;configured.add(a.id);
 const grants=new Set();s.setPermissionCheckHandler((wc,p,origin,details)=>p==='fileSystem'?canReadPickedFile(wc,origin,details,require('electron').webContents.getAllWebContents().filter(c=>c.session===s)):grants.has(origin+'|'+p)&&p!=='notifications');
 s.setPermissionRequestHandler(async(wc,p,cb,details)=>{if(p==='fileSystem'){cb(canReadPickedFile(wc,details.requestingUrl||wc?.getURL(),details,require('electron').webContents.getAllWebContents().filter(c=>c.session===s)));return;}if(!['notifications','media','geolocation','clipboard-read','fullscreen'].includes(p)||p==='notifications')return cb(false);let origin;try{origin=new URL(details.requestingUrl||wc.getURL()).origin}catch{return cb(false)}const key=origin+'|'+p;if(grants.has(key))return cb(true);const labels={notifications:'mostrar notificaciones',media:'usar la cámara o el micrófono',geolocation:'acceder a tu ubicación','clipboard-read':'leer el portapapeles',fullscreen:'usar pantalla completa'};const {response}=await dialog.showMessageBox(win,{type:'question',title:'Permiso de '+a.name,message:origin,detail:'Esta página solicita '+labels[p]+'.',buttons:['No permitir','Permitir'],defaultId:0,cancelId:0});if(response===1)grants.add(key);cb(response===1)});
@@ -28,7 +29,7 @@ ipcMain.handle('command',async(e,cmd,p={})=>{if(e.sender!==win.webContents||e.se
 switch(cmd){case 'state':return snapshot();case 'open':openAccount(p.id);break;case 'home':home=true;layout();break;
 case 'back':if(wc?.navigationHistory.canGoBack())wc.navigationHistory.goBack();break;case 'forward':if(wc?.navigationHistory.canGoForward())wc.navigationHistory.goForward();break;case 'reload':wc?.reload();break;case 'start':if(a)wc?.loadURL(a.url).catch(()=>{});break;
 case 'zoom':if(wc)wc.setZoomFactor(Math.min(2,Math.max(.5,wc.getZoomFactor()+Number(p.delta||0))));break;
-case 'external':{const url=wc?.getURL()||a?.url;if(safeURL(url))await shell.openExternal(url);break;}
+case 'external':{const url=wc?.getURL()||a?.url;if(safeURL(url))await openInChrome(url);break;}
 case 'mute':if(a){a.muted=!a.muted;features.apply();save()}break;
 case 'favorite':if(a){a.favorite=!a.favorite;save()}break;
 case 'edit':case 'add':{const url=safeURL(p.url);if(!url||typeof p.name!=='string'||!p.name.trim())throw Error('Introduce un nombre y una dirección HTTPS válida.');if(cmd==='add'){config.accounts.push({id:crypto.randomUUID(),name:p.name.trim().slice(0,60),url,color:'#8a79e6',icon:p.name.trim()[0].toUpperCase(),muted:false,favorite:false})}else if(a){a.name=p.name.trim().slice(0,60);a.url=url;destroyAccount(a.id);home=true;}save();break;}
