@@ -9,7 +9,10 @@ function acknowledge(){
  if(p.version===app.getVersion()&&p.destination===app.getPath('exe').split('/Contents/')[0]&&typeof p.token==='string'&&p.receipt.startsWith(app.getPath('userData')+path.sep))fs.writeFileSync(p.receipt,p.token,{mode:0o600});
  }catch{}
 }
-function setup(api){let busy=false;let state={phase:'idle',percent:0,message:''};const set=(phase,percent,message)=>{state={phase,percent,message};api.update()};
+function setup(api){let busy=false;let state={phase:'idle',percent:0,message:'',available:null};const set=(phase,percent,message)=>{state={...state,phase,percent,message};api.update()};
+async function readManifest(){const response=await fetch(repository+'/releases/latest/download/latest.json',{signal:AbortSignal.timeout(20000)});if(!response.ok)throw Error('No se pudo consultar la actualización.');const manifest=require('./update-manifest').validateManifest(await response.json());state.available=newer(manifest.version,app.getVersion())?{version:manifest.version,notes:manifest.notes}:null;api.config.settings.lastUpdateCheck=Date.now();api.save();api.update();return manifest}
+async function automaticCheck(){if(busy||process.env.NEXO_TEST_DATA||!require('./update-manifest').shouldCheck(api.config.settings))return;busy=true;try{await readManifest()}catch{}finally{busy=false}}
+setTimeout(automaticCheck,12000).unref();setInterval(automaticCheck,6*3600000).unref();
 async function install(source){
  if(!source.endsWith('.app'))throw Error('Selecciona una aplicación Nexo.app.');
  const plist=path.join(source,'Contents/Info.plist');if(await run('/usr/libexec/PlistBuddy',['-c','Print :CFBundleIdentifier',plist])!=='local.nexo.desktop')throw Error('El archivo no es Nexo.');
@@ -28,13 +31,12 @@ async function install(source){
  spawn('/bin/sh',[helper,String(process.pid),destination,stage,previous,receipt,result,token],{detached:true,stdio:'ignore'}).unref();app.quit();
 }
 async function command(cmd,p={}){
- if(!['online-update','install-update'].includes(cmd))return false;if(busy)throw Error('Ya hay una actualización en curso.');busy=true;
+ if(cmd==='updates-setting'){if(typeof p.enabled!=='boolean')throw Error('Ajuste no válido.');api.config.settings.checkUpdates=p.enabled;api.save();api.update();if(p.enabled)automaticCheck();return true}if(!['online-update','install-update'].includes(cmd))return false;if(busy)throw Error('Ya hay una actualización en curso.');busy=true;
  try{
  if(cmd==='install-update'){const r=await dialog.showOpenDialog(api.window(),{title:'Selecciona Nexo.app',properties:['openFile','openDirectory'],filters:[{name:'Aplicación',extensions:['app']}]});if(!r.canceled)await install(r.filePaths[0]);return true;}
- set('checking',0,'Consultando la última versión…');const response=await fetch(repository+'/releases/latest/download/latest.json',{signal:AbortSignal.timeout(20000)});if(!response.ok)throw Error('No se pudo consultar la actualización.');const manifest=await response.json();
- if(!/^\d+\.\d+\.\d+$/.test(manifest.version)||!(/^[a-f0-9]{64}$/i.test(manifest.sha256)))throw Error('Manifiesto no válido.');
+ set('checking',0,'Consultando la última versión…');const manifest=await readManifest();
  if(!newer(manifest.version,app.getVersion())){set('current',100,'Ya tienes la última versión: '+app.getVersion());return true;}
- const r=await dialog.showMessageBox(api.window(),{message:'Nexo '+manifest.version+' disponible',buttons:['Cancelar','Descargar'],cancelId:0,defaultId:0});if(r.response!==1){set('idle',0,'Descarga cancelada');return true;}
+ const r=await dialog.showMessageBox(api.window(),{message:'Nexo '+manifest.version+' disponible',detail:manifest.notes||'Nueva versión disponible. Puedes descargarla y revisar la instalación antes de reiniciar.',buttons:['Cancelar','Descargar'],cancelId:0,defaultId:0});if(r.response!==1){set('idle',0,'Descarga cancelada');return true;}
  const url=repository+'/releases/download/v'+manifest.version+'/Nexo-arm64.zip';const res=await fetch(url,{signal:AbortSignal.timeout(180000)});if(!res.ok)throw Error('No se pudo descargar la actualización.');
  const total=Number(res.headers.get('content-length'))||0;const dir=fs.mkdtempSync(path.join(app.getPath('temp'),'nexo-download-')),zip=path.join(dir,'update.zip'),handle=fs.openSync(zip,'wx',0o600);const hash=crypto.createHash('sha256');let bytes=0,last=-1;
  try{for await(const chunk of res.body){bytes+=chunk.length;if(bytes>450000000)throw Error('La descarga supera el tamaño permitido.');fs.writeSync(handle,chunk);hash.update(chunk);const percent=total?Math.min(99,Math.floor(bytes/total*100)):0;if(percent!==last){last=percent;set('downloading',percent,'Descargando '+Math.round(bytes/1048576)+' MB…')}}}finally{fs.closeSync(handle)}

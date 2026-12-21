@@ -14,9 +14,9 @@ function validateSchedule(value) {
   if (!value || typeof value.enabled !== 'boolean' || !validTime(value.start) || !validTime(value.end) || !Array.isArray(value.days) || value.days.some(d => !Number.isInteger(d) || d < 0 || d > 6)) throw Error('Horario no válido.');
   return {enabled:value.enabled, start:value.start, end:value.end, days:[...new Set(value.days)]};
 }
-const booleans = ['restore','dnd'];
+const booleans = ['restore','dnd','autoReconnect','checkUpdates'];
 function exportConfiguration(config) {
-  return {format:'nexo-settings',version:1,exportedAt:new Date().toISOString(),accounts:config.accounts.map(a=>({name:a.name,url:a.url,color:a.color,icon:a.icon,...Object.fromEntries(['muted','favorite','notifications','sound','keepAwake'].filter(k=>typeof a[k]==='boolean').map(k=>[k,a[k]]))})),settings:{...Object.fromEntries(booleans.filter(k=>typeof config.settings[k]==='boolean').map(k=>[k,config.settings[k]])),suspendMinutes:config.settings.suspendMinutes,quietSchedule:config.settings.quietSchedule}};
+  return {format:'nexo-settings',version:1,exportedAt:new Date().toISOString(),accounts:config.accounts.map(a=>({name:a.name,url:a.url,color:a.color,icon:a.icon,...Object.fromEntries(['muted','favorite','notifications','sound','keepAwake'].filter(k=>typeof a[k]==='boolean').map(k=>[k,a[k]]))})),settings:{...Object.fromEntries(booleans.filter(k=>typeof config.settings[k]==='boolean').map(k=>[k,config.settings[k]])),theme:config.settings.theme,uiScale:config.settings.uiScale,suspendMinutes:config.settings.suspendMinutes,quietSchedule:config.settings.quietSchedule}};
 }
 function importConfiguration(data, existing) {
   if(data?.format!=='nexo-settings'||data.version!==1||!Array.isArray(data.accounts)||data.accounts.length>100) throw Error('Este archivo no es una copia de configuración compatible.');
@@ -30,6 +30,8 @@ function importConfiguration(data, existing) {
   });
   const settings={...Object.fromEntries(booleans.filter(k=>typeof data.settings?.[k]==='boolean').map(k=>[k,data.settings[k]]))};
   if([0,1,5,15,30,60].includes(data.settings?.suspendMinutes))settings.suspendMinutes=data.settings.suspendMinutes;
+  if(['system','light','dark'].includes(data.settings?.theme))settings.theme=data.settings.theme;
+  if([.9,1,1.1,1.2].includes(data.settings?.uiScale))settings.uiScale=data.settings.uiScale;
   if(data.settings?.quietSchedule)settings.quietSchedule=validateSchedule(data.settings.quietSchedule);
   return {accounts,settings};
 }

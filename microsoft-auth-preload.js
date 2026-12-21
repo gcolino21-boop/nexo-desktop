@@ -63,3 +63,6 @@ function observeServiceCounters(report) {
 
 
 observeServiceCounters(data=>ipcRenderer.send("nexo-counter",data));
+
+// Track only the presence of user edits; never send field values or message text.
+if(window.top===window)document.addEventListener('input',event=>{if(event.isTrusted)ipcRenderer.send('nexo-page-edited')},true);

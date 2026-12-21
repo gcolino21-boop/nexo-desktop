@@ -1,0 +1,4 @@
+{
+  "version": "2.2.0",
+  "notes": "• Reconexión al recuperar la red o despertar el Mac, con protección de formularios.\n• Estado visible de cada cuenta.\n• Historial y progreso de descargas con acceso al Finder.\n• Vista dividida para dos cuentas independientes.\n• Búsqueda en la página mediante un botón.\n• Tema claro, oscuro o de macOS y tamaño de interfaz.\n• Diagnóstico técnico exportable sin contenido personal.\n• Avisos de nuevas versiones y novedades antes de descargar.\n\nSe conservan las sesiones y la apertura de nuevas ventanas en Google Chrome. No se añaden atajos de teclado. macOS Apple Silicon; firma local ad hoc."
+}

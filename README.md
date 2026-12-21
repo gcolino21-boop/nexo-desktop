@@ -1,4 +1,4 @@
-# Nexo 2.1.2
+# Nexo 2.2.0
 
 Aplicación para macOS Apple Silicon que reúne cuentas web en sesiones independientes.
 
@@ -31,3 +31,16 @@ Se permite lectura de archivos elegidos con el selector moderno de Gmail y Outlo
 ## Ventanas nuevas 2.1.2
 
 Los enlaces web que solicitan una nueva ventana se abren explícitamente en Google Chrome. No se crean ventanas secundarias de Nexo. El botón de apertura externa también usa Chrome, sin cambiar el navegador predeterminado del Mac. Chrome usa sus propias sesiones: un acceso o una ventana de autenticación no comparte cookies con Nexo. Se bloquean esquemas locales, código y URL con credenciales. Las ventanas vacías y documentos blob generados por la página no son enlaces web transferibles a Chrome y se bloquean.
+
+## Novedades 2.2.0
+
+- Vista dividida: abre una cuenta, pulsa ◫ y elige una segunda. Sus sesiones siguen aisladas. Los rótulos superiores permiten elegir a qué cuenta se aplican los controles. Ambas permanecen activas mientras se muestran.
+- Búsqueda: pulsa ⌕, escribe y recorre las coincidencias con los botones. No se añaden atajos.
+- Estados de página visibles: carga, conexión, inicio de sesión conocido, error y suspensión. «Página conectada» describe la carga de la web, no garantiza que el servicio haya autenticado la cuenta.
+- Reconexión de páginas fallidas al volver la red o despertar el Mac, hasta dos intentos. Evita recargar si detecta edición, campos con texto, audio o pantallas conocidas de autenticación. No puede detectar todos los borradores internos de servicios ajenos.
+- Descargas: progreso, pausa, reanudación si el servidor la permite, cancelación, historial local y mostrar en Finder. Limpiar el historial conserva los archivos. Al reiniciar no se reanudan descargas interrumpidas. Las ventanas enviadas a Chrome usan el gestor de Chrome.
+- Tema claro, oscuro o del sistema y escala de interfaz 90–120 %. El zoom del servicio sigue siendo independiente.
+- Diagnóstico JSON local: entorno, versión y eventos técnicos limitados. Excluye nombres de cuentas, URL, texto, nombres de archivo y contraseñas; no se transmite automáticamente.
+- Comprobación automática diaria de nuevas versiones, con un aviso discreto y novedades antes de descargar. Descarga e instalación requieren confirmación. Se puede desactivar en Ajustes. Se consulta GitHub por HTTPS.
+
+La prueba `workspace-integration-test.cjs` utiliza exclusivamente cuentas y páginas ficticias y verifica dos vistas reales, sesiones separadas, búsqueda, temas, reconexión con protección de borrador, diagnóstico, una descarga HTTP local y bloqueo.
