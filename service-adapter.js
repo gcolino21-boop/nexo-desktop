@@ -14,19 +14,19 @@ function observeServiceCounters(report) {
       const m=inbox?.getAttribute('title')?.match(/(?:Inbox|Recibidos|Bandeja de entrada)\s*\((\d+)\)/i);
       if(m){count=Number(m[1]);source='Gmail'}
     } else if(host.startsWith('outlook.')) {
-      const rows = document.querySelectorAll('[role="treeitem"]');
-      for (const row of rows) {
-        const labels = ['aria-label','title','aria-description'].map(key => row.getAttribute(key) || '');
-        // Restrict the count to the Inbox, even when other folders also have unread mail.
-        const folder = row.querySelector?.('[title], [aria-label]');
-        const folderName = folder?.getAttribute('title') || folder?.getAttribute('aria-label') || '';
-        if (![...labels,folderName,row.textContent || ''].some(text => /^(?:Bandeja de entrada|Inbox)(?:\b|\d)/i.test(text.trim()))) continue;
-        const described = (row.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean)
-          .map(id => document.getElementById?.(id)?.textContent || '');
-        const hints = Array.from(row.querySelectorAll?.('[title], [aria-label]') || [],
-          node => [node.getAttribute('title'), node.getAttribute('aria-label')].filter(Boolean).join(' '));
-        for (const label of [...labels,...described,...hints,row.textContent || '']) {
-          const match = label.match(/([\d]+(?:[.,\u00a0\u202f]\d{3})*)\s*(?:no le[ií]dos?|unread)/i);
+      const folderName = /^(?:Bandeja de entrada|Inbox)(?=$|[\s:()0-9])/i;
+      const labelAttributes = ['aria-label', 'title', 'aria-description', 'data-tooltip-content'];
+      const readLabels = node => labelAttributes.map(key => node.getAttribute(key) || '');
+      const rows = document.querySelectorAll('[role="treeitem"], [role="row"], [title], [aria-label]');
+      for (const candidate of rows) {
+        const labels = readLabels(candidate);
+        const row = candidate.closest?.('[role="treeitem"], [role="row"]') || candidate;
+        if (![...labels, row.textContent?.trim() || ''].some(text => folderName.test(text))) continue;
+        const description = node => (node.getAttribute('aria-describedby') || '').split(/\s+/)
+          .filter(Boolean).map(id => document.getElementById?.(id)?.textContent || '');
+        const hints = [row, ...Array.from(row.querySelectorAll?.('[title], [aria-label], [aria-description], [aria-describedby], [data-tooltip-content]') || [])];
+        for (const label of [...labels, ...hints.flatMap(node => [...readLabels(node), ...description(node)]), row.textContent || '']) {
+          const match = label.match(/(\d+(?:[.,\u00a0\u202f]\d{3})*)\s*(?:no le[ií]dos?|unread)/i);
           if (match) { count = number(match[1]); source = 'Outlook'; break; }
         }
         if (count !== null) break;
@@ -44,7 +44,7 @@ function observeServiceCounters(report) {
     count=Math.min(99999,count);const key=count+'|'+source;if(key!==previous){previous=key;report({count,source,unit})}
   }
   let timer;const observer=new MutationObserver(()=>{if(!timer)timer=setTimeout(()=>{timer=null;sample()},1500)});
-  const start=()=>{observer.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['aria-label','title','aria-description','aria-describedby']});sample();setInterval(sample,20000)};
+  const start=()=>{observer.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['aria-label','title','aria-description','aria-describedby','data-tooltip-content']});sample();setInterval(sample,20000)};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 }
 module.exports={observeServiceCounters};
