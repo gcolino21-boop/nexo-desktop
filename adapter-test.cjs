@@ -12,3 +12,13 @@ for(const n of [0,1,7]){
  assert.equal(sample('outlook.cloud.microsoft',{many:rows}).count,n);
 }
 assert.equal(sample('outlook.cloud.microsoft',{many:[folderRow('Inbox','Inbox: Items 163')]}).count,null);
+assert.equal(sample('mail.google.com',{
+ one:{getAttribute:()=>null},many:[{getAttribute:()=> 'Correo, 0 mensajes sin leer'}]
+}).count,0);
+for(const host of ['web.whatsapp.com','web.telegram.org']){
+ const emptyUnreadChatList={querySelector:()=>({})};
+ const reading=sample(host,{one:emptyUnreadChatList});
+ assert.equal(reading.count,0);
+ assert.equal(reading.unit,'listed');
+ assert.equal(sample(host,{}).count,null);
+}

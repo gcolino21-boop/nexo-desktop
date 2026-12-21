@@ -35,9 +35,16 @@ function observeServiceCounters(report) {
   function sample() {
     let count=null,unit='messages',source='title';
     if(host==='mail.google.com') {
-      const inbox=document.querySelector('a[href$="#inbox"][title]');
-      const m=inbox?.getAttribute('title')?.match(/(?:Inbox|Recibidos|Bandeja de entrada)\s*\((\d+)\)/i);
-      if(m){count=Number(m[1]);source='Gmail'}
+      const inbox = document.querySelector('a[href$="#inbox"]');
+      const label = inbox?.getAttribute('title') || inbox?.getAttribute('aria-label') || '';
+      const namedCount = label.match(/(?:Inbox|Recibidos|Bandeja de entrada)\s*\((\d+)\)/i);
+      if (namedCount) { count = number(namedCount[1]); source = 'Gmail'; }
+      if (count === null && inbox) {
+        const mailNavigation = Array.from(document.querySelectorAll('[aria-label]')).find(node =>
+          /^(?:Correo|Mail),\s*\d+\s+(?:mensajes? sin leer|unread messages?)/i.test(node.getAttribute('aria-label') || ''));
+        const badge = mailNavigation?.getAttribute('aria-label')?.match(/,\s*(\d+)/);
+        if (badge) { count = number(badge[1]); source = 'Gmail'; }
+      }
     } else if(host.startsWith('outlook.')) {
       const folderName = /^(?:Bandeja de entrada|Inbox)(?=$|[\s:()0-9])/i;
       const labelAttributes = ['aria-label', 'title', 'aria-description', 'data-tooltip-content'];
@@ -57,15 +64,31 @@ function observeServiceCounters(report) {
         if (count !== null) break;
       }
     } else if(host==='web.whatsapp.com') {
-      const badges=[...document.querySelectorAll('#pane-side [aria-label]')].filter(n=>/^\d+ (?:mensajes? no le[ií]dos?|unread messages?)$/i.test(n.getAttribute('aria-label')||''));
-      if(badges.length){count=badges.reduce((sum,n)=>sum+parseInt(n.getAttribute('aria-label'),10),0);source='WhatsApp'}
+      const chats = document.querySelector('#pane-side');
+      const badges = Array.from(document.querySelectorAll('#pane-side [aria-label]'));
+      const unreadMessages = /^([\d.,]+)\+?\s+(?:mensajes? (?:no le[ií]dos?|sin leer)|unread messages?)$/i;
+      const values = badges.map(node => number(node.getAttribute('aria-label')?.match(unreadMessages)?.[1]))
+        .filter(value => value !== null);
+      if (values.length || chats?.querySelector?.('[role="row"], [role="listitem"], [data-testid="cell-frame-container"]')) {
+        count = values.reduce((sum,value) => sum + value, 0);
+        source = 'WhatsApp';
+        unit = 'listed';
+      }
     } else if(host==='web.telegram.org') {
-      const candidates=[...document.querySelectorAll('.chatlist .badge.unread, .chat-list .badge.unread')].filter(n=>n.getClientRects().length);
-      const values=candidates.map(n=>number(n.textContent)).filter(n=>n!==null);
-      if(values.length){count=values.reduce((a,b)=>a+b,0);source='Telegram'}
+      const chats = document.querySelector('.chatlist, .chat-list, [aria-label="Lista de chats"], [aria-label="Chat list"]');
+      const badges = Array.from(document.querySelectorAll(
+        '.chatlist .badge.unread, .chat-list .badge.unread, .chatlist .dialog-subtitle-badge.unread, .chatlist .badge-unread, .chatlist .unread-count'))
+        .filter(node => node.getClientRects().length);
+      const values = badges.map(node => number(node.textContent)).filter(value => value !== null);
+      if (values.length || chats?.querySelector?.('a[href*="#"], .chatlist-chat[data-peer-id]')) {
+        count = values.reduce((sum,value) => sum + value, 0);
+        source = 'Telegram';
+        unit = 'listed';
+      }
     }
-    if(count===null)count=titleCount();
-    if(count===null){report({count:null,source:'unavailable',unit});previous='';return;}
+    const fromTitle = titleCount();
+    if(count===null||(unit==='listed'&&count===0&&fromTitle>0)){count=fromTitle;source='title';unit='messages';}
+    if(count===null){if(previous!=='unknown')report({count:null,source:'unavailable',unit});previous='unknown';return;}
     count=Math.min(99999,count);const key=count+'|'+source;if(key!==previous){previous=key;report({count,source,unit})}
   }
   let timer;const observer=new MutationObserver(()=>{if(!timer)timer=setTimeout(()=>{timer=null;sample()},1500)});

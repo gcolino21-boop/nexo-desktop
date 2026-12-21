@@ -1,4 +1,4 @@
 {
-  "version": "2.2.2",
-  "notes": "Outlook muestra un contador numérico de mensajes pendientes cuando la bandeja lo proporciona. Los avisos por aumento del contador indican cuántos mensajes nuevos se han detectado. Se elimina el punto que indicaba una página abierta."
+  "version": "2.3.0",
+  "notes": "Cada cuenta tiene su propio contador de no leídos. Gmail y Outlook usan los indicadores de correo. WhatsApp y Telegram usan las cifras que publica el servicio o los chats cargados. El guion indica que el servicio aún no ha proporcionado cifras."
 }
