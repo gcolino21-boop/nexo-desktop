@@ -39,11 +39,23 @@ function observeServiceCounters(report) {
       const m=inbox?.getAttribute('title')?.match(/(?:Inbox|Recibidos|Bandeja de entrada)\s*\((\d+)\)/i);
       if(m){count=Number(m[1]);source='Gmail'}
     } else if(host.startsWith('outlook.')) {
-      const nodes=[...document.querySelectorAll('[role="treeitem"][aria-label], [role="treeitem"][title]')];
-      const inbox=nodes.find(n=>/^(Bandeja de entrada|Inbox)\b/i.test(n.getAttribute('aria-label')||n.getAttribute('title')||''));
-      const label=inbox?.getAttribute('aria-label')||inbox?.getAttribute('title')||'';
-      const m=label.match(/(\d+)\s*(?:no le[ií]dos|unread)/i);
-      if(m){count=Number(m[1]);source='Outlook'}
+      const rows = document.querySelectorAll('[role="treeitem"]');
+      for (const row of rows) {
+        const labels = ['aria-label','title','aria-description'].map(key => row.getAttribute(key) || '');
+        // Restrict the count to the Inbox, even when other folders also have unread mail.
+        const folder = row.querySelector?.('[title], [aria-label]');
+        const folderName = folder?.getAttribute('title') || folder?.getAttribute('aria-label') || '';
+        if (![...labels,folderName,row.textContent || ''].some(text => /^(?:Bandeja de entrada|Inbox)(?:\b|\d)/i.test(text.trim()))) continue;
+        const described = (row.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean)
+          .map(id => document.getElementById?.(id)?.textContent || '');
+        const hints = Array.from(row.querySelectorAll?.('[title], [aria-label]') || [],
+          node => [node.getAttribute('title'), node.getAttribute('aria-label')].filter(Boolean).join(' '));
+        for (const label of [...labels,...described,...hints,row.textContent || '']) {
+          const match = label.match(/([\d]+(?:[.,\u00a0\u202f]\d{3})*)\s*(?:no le[ií]dos?|unread)/i);
+          if (match) { count = number(match[1]); source = 'Outlook'; break; }
+        }
+        if (count !== null) break;
+      }
     } else if(host==='web.whatsapp.com') {
       const badges=[...document.querySelectorAll('#pane-side [aria-label]')].filter(n=>/^\d+ (?:mensajes? no le[ií]dos?|unread messages?)$/i.test(n.getAttribute('aria-label')||''));
       if(badges.length){count=badges.reduce((sum,n)=>sum+parseInt(n.getAttribute('aria-label'),10),0);source='WhatsApp'}
@@ -57,10 +69,9 @@ function observeServiceCounters(report) {
     count=Math.min(99999,count);const key=count+'|'+source;if(key!==previous){previous=key;report({count,source,unit})}
   }
   let timer;const observer=new MutationObserver(()=>{if(!timer)timer=setTimeout(()=>{timer=null;sample()},1500)});
-  const start=()=>{observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-label','title']});sample();setInterval(sample,20000)};
+  const start=()=>{observer.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['aria-label','title','aria-description','aria-describedby']});sample();setInterval(sample,20000)};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 }
-
 
 observeServiceCounters(data=>ipcRenderer.send("nexo-counter",data));
 

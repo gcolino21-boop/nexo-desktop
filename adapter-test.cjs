@@ -6,3 +6,9 @@ assert.equal(sample('web.whatsapp.com',{many:[{getAttribute:()=> '3 mensajes no 
 assert.equal(sample('web.telegram.org',{many:[{getClientRects:()=>[1],textContent:'7'}]}).count,7);
 assert.equal(sample('mail.google.com',{},'(9) Gmail').count,9);assert.equal(sample('mail.google.com',{},'Gmail').count,null);
 console.log('PASS Gmail, Outlook, WhatsApp, Telegram, title fallback, unknown counter');
+const folderRow=(name,tooltip)=>({getAttribute:key=>({'aria-label':name,title:tooltip}[key]||''),textContent:name});
+for(const n of [0,1,7]){
+ const rows=[folderRow('Elementos eliminados','9 no leídos'),folderRow('Bandeja de entrada','Bandeja de entrada : Elementos 163 ('+n+' no leídos)')];
+ assert.equal(sample('outlook.cloud.microsoft',{many:rows}).count,n);
+}
+assert.equal(sample('outlook.cloud.microsoft',{many:[folderRow('Inbox','Inbox: Items 163')]}).count,null);
